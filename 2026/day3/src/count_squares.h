@@ -13,5 +13,6 @@
 #include <stdlib.h>
 
 unsigned int count_squares(char * filepath);
+unsigned int count_rotated_squares(char * filepath);
 
 #endif

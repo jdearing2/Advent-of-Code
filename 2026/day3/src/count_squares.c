@@ -133,6 +133,7 @@ size_t _count_from_cell(Map map, Shape shape, size_t row, size_t col);
 unsigned int _count_squares(Map map, Shape shape) {
     if (!map || shape.rows == 0 || shape.cols == 0) {
         perror("faulty data given to _count_squares\n");
+        return 0;
     }
 
     MapRow curr_row = NULL;
@@ -178,4 +179,122 @@ size_t _count_from_cell(Map map, Shape shape, size_t row, size_t col) {
     }
 
     return count;
+}
+
+unsigned int _count_rotated_squares(Map map, Shape shape);
+
+unsigned int count_rotated_squares(char * filepath) {
+    unsigned int count = 0;
+    Shape shape;
+    Map map = NULL;
+
+    shape = _read_file_to_map(&map, filepath);
+    if (!map || shape.rows == 0 || shape.cols == 0) {
+        goto cleanup;
+    }
+
+    count = _count_rotated_squares(map, shape);
+
+    cleanup:
+    _free_map(map);
+
+    return count;
+}
+
+size_t _count_rotated_from_cell(Map map, Shape shape, size_t row, size_t col);
+
+unsigned int _count_rotated_squares(Map map, Shape shape) {
+    if (!map || shape.rows == 0 || shape.cols == 0) {
+        perror("faulty data given to _count_squares\n");
+        return 0;
+    }
+
+    MapRow curr_row = NULL;
+    unsigned int count = 0;
+
+    // we don't need to check the final row as there as no cells below it
+    for (size_t i=0; i<shape.rows - 1; i++) {
+        curr_row = map[i];
+
+        for (size_t j=0; j<shape.cols - 1; j++) {
+            if (curr_row[j] == FILL_C) {
+                count += _count_rotated_from_cell(map, shape, i, j);
+            }
+        }
+    }
+
+    return count;
+}
+
+unsigned int _check_rotated_square(Map map, Shape shape, size_t row, size_t col, int row_tf, int col_tf);
+
+size_t _count_rotated_from_cell(Map map, Shape shape, size_t row, size_t col) {
+
+    unsigned int count = 0;
+
+    // dp = displacement
+    size_t max_row_dp = shape.rows - row;
+    size_t max_col_dp = shape.cols - col;
+
+    size_t curr_row;
+    size_t curr_col;
+    MapCell curr_cell;
+    for (size_t i=0; i<max_row_dp; i++) {
+        for (size_t j=1; j<max_col_dp; j++) {
+            curr_row = row + i;
+            curr_col = col + j;
+
+            curr_cell = map[curr_row][curr_col];
+            if (curr_cell == FILL_C) {
+                count += _check_rotated_square(
+                    map, shape, curr_row, curr_col, (int) i, (int) j
+                );
+            }
+        }
+    }
+
+    return count;
+}
+
+int _in_bounds(long long row, long long col, Shape shape);
+
+unsigned int _check_rotated_square(Map map, Shape shape, size_t row, size_t col, int row_tf, int col_tf) {
+    long long curr_row = row;
+    long long curr_col = col;
+    // tf = transform
+    long last_row_tf = row_tf;
+    long last_col_tf = col_tf;
+    long next_row_tf;
+    long next_col_tf;
+
+    unsigned int is_square = 1;
+
+    // 2 instead of 3 because there are two confirmed corners already
+    for (int i=0; i<2; i++) {
+        next_row_tf = last_col_tf;
+        next_col_tf = last_row_tf * -1;
+
+        curr_row += next_row_tf;
+        curr_col += next_col_tf;
+
+        if (!_in_bounds(curr_row, curr_col, shape)) {return 0;}
+
+        is_square &= map[curr_row][curr_col] == FILL_C;
+
+        last_row_tf = next_row_tf;
+        last_col_tf = next_col_tf;
+    }
+
+    return is_square;
+}
+
+int _in_bounds(long long row, long long col, Shape shape) {
+    if (
+        row < 0
+        || row >= shape.rows
+        || col < 0
+        || col >= shape.cols
+    ) {return 0;}
+
+    return 1;
 }
